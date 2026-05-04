@@ -9,6 +9,7 @@ A production-ready, real-time messaging platform engineered for secure communica
 - [Features](#features)
 - [Tech Stack](#tech-stack)
 - [System Architecture](#system-architecture)
+- [Services and Ports](#services-and-ports)
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
@@ -36,15 +37,25 @@ A production-ready, real-time messaging platform engineered for secure communica
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | React 18, Vite, TailwindCSS, Framer Motion, Socket.io Client |
-| Backend | Node.js, Express, Socket.io Server |
-| Database | MongoDB (Mongoose ODM) |
-| Caching | Redis (optional, for horizontal scaling) |
-| Media | Cloudinary |
-| Auth | Google OAuth 2.0, JWT |
-| Real-time | Socket.io, WebRTC |
+| Layer | Technology | Purpose |
+|-------|------------|---------|
+| Frontend | React 18 | Component-based UI library for building the chat interface |
+| Frontend | Vite | Next-generation frontend build tool for fast development |
+| Frontend | TailwindCSS | Utility-first CSS framework for rapid styling |
+| Frontend | Framer Motion | Animation library for smooth UI transitions |
+| Frontend | Socket.io Client | Real-time bidirectional event-based communication |
+| Backend | Node.js | JavaScript runtime for the server-side application |
+| Backend | Express | Web framework for building REST APIs |
+| Backend | Socket.io Server | Real-time WebSocket engine for live messaging |
+| Backend | JWT | JSON Web Tokens for secure stateless authentication |
+| Backend | Multer | Middleware for handling multipart form data (file uploads) |
+| Database | MongoDB | NoSQL document database for users, chats, and messages |
+| Database | Mongoose | MongoDB object modeling for Node.js |
+| Caching / PubSub | Redis | In-memory data store used for horizontal scaling, presence tracking, and Socket.io pub/sub adapter |
+| Media | Cloudinary | Cloud-based image and video management service |
+| Auth | Google OAuth 2.0 | Third-party authentication provider |
+| Real-time | WebRTC | Peer-to-peer protocol for voice and video calling |
+| Crypto | Web Crypto API | Browser-native encryption for end-to-end security |
 
 ---
 
@@ -72,7 +83,7 @@ graph TD
 
     subgraph Data_Layer [Storage and Persistence]
         MDB[(MongoDB: User and Chat Data)]
-        Redis[(Redis: Optional Scalability)]
+        Redis[(Redis: Pub/Sub Adapter and Presence)]
     end
 
     UI <--> Crypto
@@ -91,13 +102,32 @@ graph TD
 
 ---
 
+## Services and Ports
+
+| Service | Port | Description |
+|---------|------|-------------|
+| Backend API | 4000 | Express server and Socket.io gateway |
+| Frontend Dev | 5174 | Vite development server |
+| MongoDB | 27017 | Document database for application data |
+| Redis | 6379 | In-memory cache and pub/sub broker for scalability |
+
+### Redis Usage
+
+Redis is integrated for production-grade horizontal scaling:
+
+- **Socket.io Redis Adapter:** Enables broadcasting messages across multiple server instances using pub/sub. This allows you to run multiple Node.js processes behind a load balancer while maintaining real-time synchronization.
+- **Presence Tracking:** Stores user online status with TTL (Time-To-Live) keys. When a user connects, a Redis key is set with an expiration. This is significantly faster than writing to MongoDB on every connect or disconnect and automatically clears stale status if a server crashes.
+- **Horizontal Scaling:** Without Redis, the application runs in single-instance mode. Setting `REDIS_URL` activates multi-instance support.
+
+---
+
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js 18 or higher
 - MongoDB (local instance or MongoDB Atlas)
-- Redis (optional, required only for horizontal scaling)
+- Redis (optional for single-instance; required for horizontal scaling)
 - Cloudinary account (for media storage)
 - Google OAuth 2.0 credentials (for authentication)
 
@@ -130,7 +160,11 @@ MONGODB_URI=your_mongodb_uri
 JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5174
 
-# Optional: Cloudinary Config
+# Redis — required for multi-instance / horizontal scaling (pub/sub adapter)
+# Leave unset to run in single-instance mode without Redis
+# REDIS_URL=redis://127.0.0.1:6379
+
+# Cloudinary Config
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
@@ -154,6 +188,8 @@ Alternatively, start them individually:
 npm run dev:server
 npm run dev:client
 ```
+
+The application will be available at `http://localhost:5174` and the API at `http://localhost:4000`.
 
 ---
 
